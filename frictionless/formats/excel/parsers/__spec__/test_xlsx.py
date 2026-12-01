@@ -30,6 +30,16 @@ def test_xlsx_parser_table():
         ]
 
 
+def test_xlsx_parser_wrong_sheet_dimension_issue_1578():
+    # The file's stored sheet dimension is "A1:B1" while the data spans "A1:B3"
+    with TableResource(path="data/issue-1578.xlsx") as resource:
+        assert resource.header == ["id", "name"]
+        assert resource.read_rows() == [
+            {"id": 1, "name": "english"},
+            {"id": 2, "name": "中国人"},
+        ]
+
+
 @pytest.mark.vcr
 @pytest.mark.skipif(
     sys.version_info >= (3, 12),

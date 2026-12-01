@@ -117,7 +117,24 @@ class XlsxParser(Parser):
                     cell.value = value  # type: ignore
 
         # Stream data
-        for cells in sheet.iter_rows():
+        # NOTE: in read-only mode openpyxl stops at the last row of the dimension
+        # stored in the file which can be wrong (e.g. "A1:T1" for a full table).
+        # We read past it but skip trailing blank rows found there
+        max_row = None
+        max_col = None
+        if not control.fill_merged_cells:
+            max_row = sheet.max_row
+            max_col = sheet.max_column
+            sheet.reset_dimensions()  # type: ignore
+        blank_rows: List[List[Any]] = []
+        for row_number, cells in enumerate(sheet.iter_rows(max_col=max_col), start=1):
+            if max_row and row_number > max_row:
+                if all(cell.value is None for cell in cells):
+                    blank_rows.append([None] * len(cells))
+                    continue
+                for blank_row in blank_rows:
+                    yield blank_row
+                blank_rows = []
             yield extract_row_values(
                 cells,
                 control.preserve_formatting,
