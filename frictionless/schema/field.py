@@ -144,7 +144,7 @@ class Field(Metadata):
                 ]:
                     constraint = value_reader(constraint)
                 if name == "pattern":
-                    constraint = re.compile("^{0}$".format(constraint))
+                    constraint = re.compile(constraint)
                 if name == "enum":
                     constraint = list(map(value_reader, constraint))  # type: ignore
                 checks[name] = partial(globals().get(f"check_{name}"), constraint)  # type: ignore
@@ -396,10 +396,7 @@ check_exclusiveMaximum = partial(_check_bound, compare=operator.lt)
 def check_pattern(constraint: Pattern[str], cell: Optional[str]):
     if cell is None:
         return True
-    match = constraint.match(cell)
-    if match:
-        return True
-    return False
+    return constraint.fullmatch(cell) is not None
 
 
 def check_enum(constraint: List[Any], cell: Any):

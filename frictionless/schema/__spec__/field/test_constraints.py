@@ -298,6 +298,22 @@ def test_field_read_cell_pattern():
     assert read("") == (None, None)
 
 
+@pytest.mark.parametrize("cell", ["apples", "peach\n"])
+def test_field_read_cell_pattern_matches_whole_value(cell):
+    field = Field.from_descriptor(
+        {
+            "name": "fruit",
+            "type": "string",
+            "constraints": {"pattern": "apple|peach"},
+        }
+    )
+
+    assert field.read_cell(cell) == (
+        cell,
+        {"pattern": 'constraint "pattern" is "apple|peach"'},
+    )
+
+
 def test_field_read_cell_enum():
     field = Field.from_descriptor(
         {
