@@ -43,9 +43,38 @@ resource = Resource(data=[['id', 'name'], [1, 'english'], [2, 'german']])
 resource.write('tmp/table.csv', control=formats.CsvControl(delimiter=';'))
 ```
 
+## Trim Whitespace Before Validation
+
+`CsvControl(skip_initial_space=True)` skips spaces immediately after a delimiter. To remove leading and trailing whitespace from cell values, including quoted values, normalize the CSV before validating it:
+
+```python
+import csv
+
+from frictionless import validate
+
+with (
+    open("input.csv", encoding="utf-8-sig", newline="") as source,
+    open("cleaned.csv", "w", encoding="utf-8", newline="") as target,
+):
+    reader = csv.reader(source)
+    writer = csv.writer(target)
+    header = next(reader, None)
+    if header is not None:
+        writer.writerow(header)
+        writer.writerows([cell.strip() for cell in row] for row in reader)
+
+report = validate("cleaned.csv")
+print(report.valid)
+```
+
+This keeps the header names and writes a separate file. The CSV reader and writer preserve quoted commas and embedded newlines. Use matching `delimiter` arguments on the reader and writer for a semicolon-separated file, and configure the same delimiter when validating it.
+
+Stripping changes cell values and can turn whitespace-only cells into empty cells. Apply it when surrounding whitespace is insignificant for your data. Pass your schema to `validate` when checking against a predefined schema. For a package with several CSV resources, normalize each relevant file and update its resource path before validating the package.
+
 ## Reference
 
 ```yaml reference
 references:
   - frictionless.formats.CsvControl
 ```
+
