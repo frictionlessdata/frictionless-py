@@ -25,6 +25,8 @@ class YearField(Field):
     def create_value_reader(self):
         # Create reader
         def value_reader(cell: Any):
+            if isinstance(cell, bool):
+                return None
             if not isinstance(cell, int):
                 if not isinstance(cell, str):
                     return None
