@@ -2,6 +2,7 @@ import io
 import json
 import sys
 import textwrap
+from datetime import date
 from decimal import Decimal
 from importlib import import_module
 
@@ -76,6 +77,27 @@ def test_schema_read_cells():
     cells, notes = schema.read_cells(source)
     assert cells == target
     assert len(notes) == 5
+
+
+def test_schema_write_cells():
+    schema = Schema.from_descriptor(
+        {
+            "fields": [
+                {"name": "when", "type": "date"},
+                {"name": "id", "type": "integer"},
+                {"name": "name", "type": "string"},
+            ]
+        }
+    )
+    cells, notes = schema.write_cells([date(2026, 10, 14), 7, None])
+    assert cells == ["2026-10-14", "7", ""]
+    assert notes == [None, None, None]
+
+
+def test_schema_create_cell_writers_accept_ignore_missing():
+    schema = Schema.from_descriptor({"fields": [{"name": "id", "type": "integer"}]})
+    writer = schema.create_cell_writers()["id"]
+    assert writer(None, ignore_missing=True) == (None, None)
 
 
 def test_schema_read_cells_null_values():
