@@ -48,9 +48,17 @@ As we can see, Frictionless was smart enough to understand that the first row co
 - `population` must be numerical: setting proper missing values will solve it
 - there is a relation between the `id` and `neighbor_id` fields
 
-Let's update our metadata and save it to the disc:
+The CSV contains no declaration that `neighbor_id` references `id`, so `describe` leaves `foreignKeys` out of the inferred schema. Let's add that relationship when we update the field types and missing values.
 
-> Open this file in your favorite editor and update as it's shown below
+In the CLI example, edit `countries.resource.yaml` to match the [completed descriptor](https://raw.githubusercontent.com/frictionlessdata/frictionless-py/main/data/countries.resource.yaml). Add the following entry under `schema`, alongside `fields`. The empty `resource` string refers to the same table.
+
+```yaml
+foreignKeys:
+  - fields: [neighbor_id]
+    reference:
+      resource: ''
+      fields: [id]
+```
 
 ```bash tabs=CLI
 frictionless describe countries.csv --yaml > countries.resource.yaml
