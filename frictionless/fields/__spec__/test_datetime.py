@@ -61,3 +61,26 @@ def test_datetime_read_cell(format, source, target, recwarn):
     assert cell == target
     if not format.startswith("fmt:"):
         assert recwarn.list == []
+
+
+# Write
+
+
+@pytest.mark.parametrize(
+    "format, source, target",
+    [
+        ("default", datetime(2026, 10, 14, 6, 30, 15), "2026-10-14T06:30:15"),
+        ("any", datetime(2026, 10, 14, 6, 30, 15), "2026-10-14T06:30:15"),
+        (
+            "any",
+            datetime(2026, 10, 14, 6, 30, 15, tzinfo=tz.tzutc()),
+            "2026-10-14T06:30:15Z",
+        ),
+        ("%d/%m/%y %H:%M", datetime(2006, 11, 21, 16, 30), "21/11/06 16:30"),
+    ],
+)
+def test_datetime_write_cell(format, source, target):
+    field = Field.from_descriptor({"name": "name", "type": "datetime", "format": format})
+    cell, notes = field.write_cell(source)
+    assert cell == target
+    assert field.read_cell(cell)[0] == source

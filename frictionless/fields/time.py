@@ -55,7 +55,8 @@ class TimeField(Field):
     def create_value_writer(self):
         # Create format
         format = self.format
-        if format == settings.DEFAULT_FIELD_FORMAT:
+        # "any" only applies to reading, so write it like the default format
+        if format in (settings.DEFAULT_FIELD_FORMAT, "any"):
             format = settings.DEFAULT_TIME_PATTERN
 
         # Create writer

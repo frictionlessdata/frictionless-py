@@ -47,3 +47,21 @@ def test_date_read_cell(format, source, target, recwarn):
     assert cell == target
     if not format.startswith("fmt:"):
         assert recwarn.list == []
+
+
+# Write
+
+
+@pytest.mark.parametrize(
+    "format, source, target",
+    [
+        ("default", date(2019, 1, 1), "2019-01-01"),
+        ("any", date(2019, 1, 1), "2019-01-01"),
+        ("%d/%m/%y", date(2019, 1, 1), "01/01/19"),
+    ],
+)
+def test_date_write_cell(format, source, target):
+    field = Field.from_descriptor({"name": "name", "type": "date", "format": format})
+    cell, notes = field.write_cell(source)
+    assert cell == target
+    assert field.read_cell(cell)[0] == source

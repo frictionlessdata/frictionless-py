@@ -56,3 +56,21 @@ def test_time_read_cell(format, source, target, recwarn):
     assert cell == target
     if not format.startswith("fmt:"):
         assert recwarn.list == []
+
+
+# Write
+
+
+@pytest.mark.parametrize(
+    "format, source, target",
+    [
+        ("default", time(6, 30, 15), "06:30:15"),
+        ("any", time(6, 30, 15), "06:30:15"),
+        ("%H:%M", time(6, 30), "06:30"),
+    ],
+)
+def test_time_write_cell(format, source, target):
+    field = Field.from_descriptor({"name": "name", "type": "time", "format": format})
+    cell, notes = field.write_cell(source)
+    assert cell == target
+    assert field.read_cell(cell)[0] == source
