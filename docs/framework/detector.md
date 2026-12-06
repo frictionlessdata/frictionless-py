@@ -172,6 +172,27 @@ with Resource('table.csv', detector=detector) as resource:
     print(resource.read_rows())
 ```
 
+### Preserve identifiers with leading zeros
+
+An inferred integer type can be valid for the table but still change the
+meaning of an identifier. For example, in this
+[three-record CSV](https://spreadsheettoapp.ai/examples/csv-identifier-check.csv),
+`001` and `1` identify different sites. The default detector infers
+`ExternalID` as an integer and reads its values as `[1, 1, 10]`.
+Setting `field_confidence=1` does not help: all three cells are valid integers.
+
+Download the CSV and save it as `csv-identifier-check.csv`. Patch just the
+identifier field to string while leaving the other fields to inference:
+
+```python tabs=Python
+from frictionless import Detector, Resource
+
+detector = Detector(schema_patch={"fields": {"ExternalID": {"type": "string"}}})
+with Resource("csv-identifier-check.csv", detector=detector) as resource:
+    print([row["ExternalID"] for row in resource.read_rows()])
+# ['001', '1', '010']
+```
+
 ## Reference
 
 ```yaml reference
