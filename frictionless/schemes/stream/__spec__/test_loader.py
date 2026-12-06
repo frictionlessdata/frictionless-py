@@ -1,6 +1,9 @@
+from io import BytesIO
+from tempfile import SpooledTemporaryFile
+
 import pytest
 
-from frictionless import platform
+from frictionless import FrictionlessException, platform
 from frictionless.resources import TableResource
 
 # Read
@@ -50,6 +53,18 @@ def test_stream_loader_write():
 
 
 # Bugs
+
+
+@pytest.mark.parametrize("stream_factory", [BytesIO, SpooledTemporaryFile])
+def test_stream_loader_in_memory_stream_issue_1675(stream_factory):
+    with stream_factory() as stream:
+        stream.write(b"id,name\n1,english")
+        stream.seek(0)
+        resource = TableResource(data=stream, format="csv")
+        with pytest.raises(FrictionlessException) as excinfo:
+            resource.read_rows()
+        assert excinfo.value.error.type == "scheme-error"
+        assert "local file" in excinfo.value.error.note
 
 
 def test_stream_loader_validate_issue_740():
