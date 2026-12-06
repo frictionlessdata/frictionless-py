@@ -14,12 +14,13 @@ class StreamLoader(Loader):
 
     def read_byte_stream_create(self):  # type: ignore
         byte_stream = self.resource.data
-        if not os.path.isfile(byte_stream.name):  # type: ignore
-            note = f"only local streams are supported: {byte_stream}"
+        name = getattr(byte_stream, "name", None)
+        if name is None or not os.path.isfile(name):
+            note = f"only streams backed by local files are supported: {byte_stream}"
             raise FrictionlessException(errors.SchemeError(note=note))
         if hasattr(byte_stream, "encoding"):
             try:
-                byte_stream = open(byte_stream.name, "rb")  # type: ignore
+                byte_stream = open(name, "rb")
             except Exception:
                 note = f"cannot open a stream in the byte mode: {byte_stream}"
                 raise FrictionlessException(errors.SchemeError(note=note))

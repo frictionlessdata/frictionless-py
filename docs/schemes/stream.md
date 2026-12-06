@@ -5,7 +5,11 @@ script:
 
 # Stream Scheme
 
-Frictionless supports using data stored as File-Like objects in Python.
+Frictionless can read Python file-like objects backed by local files.
+For binary streams held in memory, such as `io.BytesIO` or a
+`tempfile.SpooledTemporaryFile` that hasn't rolled over to disk, use the
+[Buffer Scheme](buffer.md) and pass the bytes directly to
+`Resource(stream.read(), format="csv")`.
 
 ## Reading Data
 
