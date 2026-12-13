@@ -622,9 +622,20 @@ class TableResource(Resource):
         target = self.write(Resource(format="inline", dialect=dialect))  # type: ignore
         return target.data
 
-    def to_pandas(self, *, dialect: Optional[Dialect] = None):
-        """Helper to export resource as an Pandas dataframe"""
-        dialect = dialect or Dialect()
+    def to_pandas(
+        self, *, dialect: Optional[Dialect] = None, index: Optional[bool] = None
+    ):
+        """Export the resource as a Pandas DataFrame.
+
+        By default, primary key fields become the index. Pass index=False to
+        keep them as columns in schema order and use a RangeIndex. An explicit
+        index argument overrides the dialect for this export only.
+        """
+        from ..formats.pandas import PandasControl
+
+        dialect = dialect.to_copy() if dialect is not None else Dialect()
+        if index is not None:
+            PandasControl.from_dialect(dialect).index = index
         target = self.write(Resource(format="pandas", dialect=dialect))  # type: ignore
         return target.data
 
