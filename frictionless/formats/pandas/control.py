@@ -10,3 +10,8 @@ class PandasControl(Control):
     """Pandas dialect representation"""
 
     type = "pandas"
+
+    index: bool = True
+    """Use primary key fields as the DataFrame index when writing."""
+
+    metadata_profile_patch = {"properties": {"index": {"type": "boolean"}}}

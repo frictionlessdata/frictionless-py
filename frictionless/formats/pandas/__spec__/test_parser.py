@@ -8,6 +8,7 @@ from dateutil.tz import tzoffset, tzutc
 from pandas.api.types import is_datetime64_any_dtype
 
 from frictionless import Package, Schema, validate
+from frictionless.formats.pandas import PandasControl
 from frictionless.resources import TableResource
 
 # Infer dtype from real DataFrame as the type is depending on pandas' version
@@ -101,6 +102,50 @@ def test_pandas_parser_write():
         {"id": 1, "name": "english"},
         {"id": 2, "name": "中国人"},
     ]
+
+
+def test_pandas_parser_keep_primary_key_column():
+    source = TableResource(data=[["name", "id"], ["one", 1], ["two", 2]])
+    source.infer()
+    source.schema.primary_key = ["id"]
+
+    frame = source.to_pandas(index=False)
+    assert isinstance(frame.index, pd.RangeIndex)
+    assert list(frame.columns) == ["name", "id"]
+    assert frame["id"].tolist() == [1, 2]
+
+    # Opting out for one export must not change later exports.
+    indexed = source.to_pandas()
+    assert indexed.index.name == "id"
+    assert list(indexed.columns) == ["name"]
+    assert source.schema.primary_key == ["id"]
+
+
+def test_pandas_parser_keep_composite_primary_key_columns():
+    source = TableResource(data=[["a", "label", "b"], [1, "one", 2], [1, "two", 3]])
+    source.infer()
+    source.schema.primary_key = ["b", "a"]
+
+    frame = source.to_pandas(index=False)
+    assert isinstance(frame.index, pd.RangeIndex)
+    assert list(frame.columns) == ["a", "label", "b"]
+    assert frame.to_dict("list") == {"a": [1, 1], "label": ["one", "two"], "b": [2, 3]}
+
+
+def test_pandas_parser_index_without_primary_key():
+    source = TableResource(path="data/table.csv")
+    pd.testing.assert_frame_equal(source.to_pandas(index=False), source.to_pandas())
+
+
+def test_pandas_parser_index_overrides_dialect_for_one_export():
+    source = TableResource(path="data/table.csv")
+    source.infer()
+    source.schema.primary_key = ["id"]
+    dialect = PandasControl(index=False).to_dialect()
+
+    assert source.to_pandas(dialect=dialect, index=True).index.name == "id"
+    assert list(source.to_pandas(dialect=dialect).columns) == ["id", "name"]
+    assert dialect.to_descriptor() == {"pandas": {"index": False}}
 
 
 def test_pandas_parser_nan_in_integer_resource_column():

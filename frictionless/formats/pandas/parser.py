@@ -10,6 +10,7 @@ from ... import types
 from ...platform import platform
 from ...schema import Field, Schema
 from ...system import Parser
+from .control import PandasControl
 
 if TYPE_CHECKING:
     from ...resources import TableResource
@@ -123,12 +124,14 @@ class PandasParser(Parser):
     def write_row_stream(self, source: TableResource):
         np = platform.numpy
         pd = platform.pandas
+        control = PandasControl.from_dialect(self.resource.dialect)
 
         # Get data/index
         data_rows: List[Tuple[Any]] = []
         index_rows: List[Tuple[Any]] = []
         fixed_types = {}
         with source:
+            index_fields = source.schema.primary_key if control.index else []
             for row in source.row_stream:
                 data_values: List[Any] = []
                 index_values: List[Any] = []
@@ -157,14 +160,14 @@ class PandasParser(Parser):
                     if value is None and field.type in ("number", "integer"):
                         fixed_types[field.name] = "number"
                         value = np.nan
-                    if field.name in source.schema.primary_key:
+                    if field.name in index_fields:
                         index_values.append(value)
                     else:
                         data_values.append(value)
 
-                if len(source.schema.primary_key) == 1:
+                if len(index_fields) == 1:
                     index_rows.append(index_values[0])
-                elif len(source.schema.primary_key) > 1:
+                elif len(index_fields) > 1:
                     index_rows.append(tuple(index_values))
                 data_rows.append(tuple(data_values))
 
@@ -172,25 +175,23 @@ class PandasParser(Parser):
         pd = platform.pandas
 
         index = None
-        if source.schema.primary_key:
-            if len(source.schema.primary_key) == 1:
+        if index_fields:
+            if len(index_fields) == 1:
                 index_class = pd.Index
-                index_field = source.schema.get_field(source.schema.primary_key[0])
+                index_field = source.schema.get_field(index_fields[0])
                 index_dtype = self.__write_convert_type(index_field.type)
                 if index_field.type in ["datetime", "date"]:
                     index_class = pd.DatetimeIndex
                     index_rows = pd.to_datetime(index_rows, utc=True)
                 index = index_class(index_rows, name=index_field.name, dtype=index_dtype)  # type: ignore
 
-            elif len(source.schema.primary_key) > 1:
-                index = pd.MultiIndex.from_tuples(
-                    index_rows, names=source.schema.primary_key
-                )
+            elif len(index_fields) > 1:
+                index = pd.MultiIndex.from_tuples(index_rows, names=index_fields)
 
         # Create dtypes/columns
         columns: List[str] = []
         for field in source.schema.fields:
-            if field.name not in source.schema.primary_key:
+            if field.name not in index_fields:
                 columns.append(field.name)
 
         # Create/set dataframe
