@@ -54,7 +54,7 @@ class PandasParser(Parser):
                     value = pk[schema.primary_key.index(field.name)]  # type: ignore
                 else:
                     value = item.to_dict()[field.name]
-                if value is np.nan:
+                if value is np.nan or value is pd.NA or value is pd.NaT:
                     value = None
                 elif isinstance(value, pd.Timestamp):
                     value = value.to_pydatetime()  # type: ignore
