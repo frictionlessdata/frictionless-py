@@ -77,3 +77,20 @@ def test_parquet_parser_write_datetime_field_with_timezone(tmpdir):
                 )
             }
         ]
+
+
+@pytest.mark.parametrize(
+    "value",
+    [0, datetime.datetime(2025, 8, 24, 15, 20, 10, tzinfo=datetime.timezone.utc)],
+    ids=["integer", "datetime"],
+)
+def test_parquet_parser_missing_values_issue_1637(tmpdir, value):
+    source = TableResource(data=[["id", "value"], [1, None], [2, value], [3, value]])
+    target = TableResource(path=str(tmpdir.join("missing.parquet")))
+    source.write(target)
+    with target:
+        assert target.read_rows() == [
+            {"id": 1, "value": None},
+            {"id": 2, "value": value},
+            {"id": 3, "value": value},
+        ]
