@@ -1,7 +1,7 @@
 import pytest
 
 import frictionless
-from frictionless import Schema, fields
+from frictionless import Dialect, Schema, fields
 from frictionless.resources import TableResource
 from frictionless.table.header import Header
 
@@ -17,6 +17,16 @@ def test_basic():
         assert header.row_numbers == [1]
         assert header.errors == []
         assert header == ["field1", "field2", "field3"]
+
+
+@pytest.mark.parametrize("header_rows", [[1], [1, 2]])
+def test_blank_label_reports_all_header_rows(header_rows):
+    data = [["id", ""] for _ in header_rows] + [[1, 2]]
+    dialect = Dialect(header_rows=header_rows)
+    with TableResource(data=data, dialect=dialect) as resource:
+        (error,) = resource.header.errors
+        assert error.type == "blank-label"
+        assert error.to_descriptor()["rowNumbers"] == header_rows
 
 
 def test_extra_label():

@@ -27,7 +27,8 @@ class HeaderError(TableError):
 
     row_numbers: List[int]
     """
-    Row number where the error occurred.
+    One-based row numbers of all rows that form the header.
+    A header can span several rows, so even a single row is reported as a list.
     """
 
     # Metadata
