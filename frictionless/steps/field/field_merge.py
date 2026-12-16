@@ -4,7 +4,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, List
 
 import attrs
-from petl.compat import next, text_type  # type: ignore
 
 from ... import fields
 from ...pipeline import Step
@@ -92,7 +91,7 @@ def merge(
 
     hdr = next(it)
     field_indexes: List[int] = list()
-    flds = list(map(text_type, hdr))
+    flds = list(map(str, hdr))
 
     # determine output fields
     outhdr = list(flds)
