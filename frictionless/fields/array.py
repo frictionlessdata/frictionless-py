@@ -42,16 +42,18 @@ class ArrayField(Field):
 
         # Create reader
         def cell_reader(cell: Any):
-            cell, notes = default_reader(cell)
-            if cell is not None and not notes and field_reader:
-                for index, item in enumerate(cell):
+            value, notes = default_reader(cell)
+            if value is not None and not notes and field_reader:
+                if value is cell:
+                    value = value.copy()
+                for index, item in enumerate(value):
                     item_cell, item_notes = field_reader(item)
                     if item_notes:
                         notes = notes or {}
                         for name, note in item_notes.items():
                             notes[name] = f"array item {note}"
-                    cell[index] = item_cell
-            return cell, notes
+                    value[index] = item_cell
+            return value, notes
 
         return cell_reader
 

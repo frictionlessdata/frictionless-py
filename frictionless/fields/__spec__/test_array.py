@@ -40,6 +40,21 @@ def test_array_read_cell_array_item():
     assert notes is None
 
 
+@pytest.mark.parametrize(
+    "last, expected",
+    [
+        ("2", ([1, 2], None)),
+        ("bad", ([1, None], {"type": 'array item type is "integer/default"'})),
+    ],
+)
+def test_array_item_conversion_preserves_input(last, expected):
+    field = fields.ArrayField(name="values", array_item={"type": "integer"})
+    source = ["1", last]
+    assert field.read_cell(source) == expected
+    assert field.read_cell(source) == expected
+    assert source == ["1", last]
+
+
 def test_array_read_cell_array_item_type_error():
     field = fields.ArrayField(name="name", array_item={"type": "integer"})
     cell, notes = field.read_cell('["1", "2", "bad"]')
