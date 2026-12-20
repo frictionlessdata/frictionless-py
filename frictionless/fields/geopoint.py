@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any, NamedTuple
 
 import attrs
@@ -23,36 +23,30 @@ class GeopointField(Field):
     def create_value_reader(self):
         # Create reader
         def value_reader(cell: Any):
-            # Parse
-            if isinstance(cell, str):
-                try:
+            try:
+                if isinstance(cell, str):
                     if self.format == "default":
                         lon, lat = cell.split(",")
-                        lon = lon.strip()
-                        lat = lat.strip()
-                    elif self.format == "array":
-                        lon, lat = json.loads(cell)
-                    elif self.format == "object":
-                        cell = json.loads(cell)
-                        if len(cell) != 2:
+                        cell = (Decimal(lon), Decimal(lat))
+                    else:
+                        cell = json.loads(cell, parse_float=Decimal)
+                        expected_type = dict if self.format == "object" else list
+                        if not isinstance(cell, expected_type):
                             return None
-                        lon = cell["lon"]
-                        lat = cell["lat"]
-                    cell = geopoint(Decimal(lon), Decimal(lat))  # type: ignore
-                except Exception:
-                    return None
 
-            # Validate
-            try:
-                cell = geopoint(*cell)
-                if cell.lon > 180 or cell.lon < -180:
+                if self.format == "object" and isinstance(cell, dict):
+                    if len(cell) != 2:
+                        return None
+                    cell = (cell["lon"], cell["lat"])
+
+                lon, lat = cell
+                if self.format in ("array", "object"):
+                    lon, lat = Decimal(str(lon)), Decimal(str(lat))
+                if not (-180 <= lon <= 180 and -90 <= lat <= 90):
                     return None
-                if cell.lat > 90 or cell.lat < -90:
-                    return None
-            except Exception:
+            except (InvalidOperation, KeyError, TypeError, ValueError):
                 return None
-
-            return cell
+            return geopoint(lon, lat)
 
         return value_reader
 
@@ -61,11 +55,20 @@ class GeopointField(Field):
     def create_value_writer(self):
         # Create writer
         def value_writer(cell: Any):
+            if self.format not in ("array", "object"):
+                return ",".join(map(str, cell))
+
+            try:
+                lon, lat = (Decimal(str(coordinate)) for coordinate in cell)
+            except (InvalidOperation, TypeError, ValueError):
+                return None
+            if not (lon.is_finite() and lat.is_finite()):
+                return None
+
+            # Decimal's finite representation is a JSON number, without a float conversion.
             if self.format == "array":
-                return json.dumps(list(cell))
-            elif self.format == "object":
-                return json.dumps({"lon": cell.lon, "lat": cell.lat})
-            return ",".join(map(str, cell))
+                return f"[{lon}, {lat}]"
+            return f'{{"lon": {lon}, "lat": {lat}}}'
 
         return value_writer
 
@@ -74,8 +77,8 @@ class GeopointField(Field):
 
 
 class geopoint(NamedTuple):
-    lon: int
-    lat: int
+    lon: int | float | Decimal
+    lat: int | float | Decimal
 
     def __repr__(self):
         return str([float(self[0]), float(self[1])])

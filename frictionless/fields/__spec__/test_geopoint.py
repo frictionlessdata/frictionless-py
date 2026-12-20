@@ -1,3 +1,6 @@
+import json
+from decimal import Decimal
+
 import pytest
 
 from frictionless import Field
@@ -47,3 +50,44 @@ def test_geopoint_read_cell(format, source, target):
     field = Field.from_descriptor({"name": "name", "type": "geopoint", "format": format})
     cell, notes = field.read_cell(source)
     assert cell == target
+
+
+@pytest.mark.parametrize(
+    "format, source",
+    [
+        ("array", "[1.1234567890123456789, -2.5e-18]"),
+        ("object", '{"lon": 1.1234567890123456789, "lat": -2.5e-18}'),
+    ],
+)
+def test_geopoint_round_trips_json_numbers_without_losing_precision(format, source):
+    field = Field.from_descriptor({"name": "point", "type": "geopoint", "format": format})
+    cell, notes = field.read_cell(source)
+    assert notes is None
+    assert cell == (Decimal("1.1234567890123456789"), Decimal("-2.5e-18"))
+
+    output, notes = field.write_cell(cell)
+    assert notes is None
+    assert json.loads(output, parse_float=Decimal) == json.loads(
+        source, parse_float=Decimal
+    )
+
+
+def test_geopoint_accepts_native_lon_lat_object():
+    field = Field.from_descriptor(
+        {"name": "point", "type": "geopoint", "format": "object"}
+    )
+    cell, notes = field.read_cell({"lat": 2.2, "lon": 1.1})
+    assert notes is None
+    assert cell == (Decimal("1.1"), Decimal("2.2"))
+    output, notes = field.write_cell(cell)
+    assert notes is None
+    assert json.loads(output) == {"lon": 1.1, "lat": 2.2}
+
+
+def test_geopoint_rejects_non_finite_json_coordinates():
+    field = Field.from_descriptor(
+        {"name": "point", "type": "geopoint", "format": "array"}
+    )
+    cell, notes = field.read_cell("[NaN, 2]")
+    assert cell is None
+    assert notes is not None
