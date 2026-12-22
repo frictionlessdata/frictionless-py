@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, NamedTuple
 
 import attrs
@@ -31,6 +32,9 @@ class YearmonthField(Field):
                 cell = yearmonth(year=cell[0], month=cell[1])  # type: ignore
             elif isinstance(cell, str):
                 try:
+                    if self.format not in ("default", "any"):
+                        parsed = datetime.strptime(cell, self.format)
+                        return yearmonth(parsed.year, parsed.month)
                     year, month = cell.split("-")
                     year = int(year)
                     month = int(month)
@@ -50,6 +54,8 @@ class YearmonthField(Field):
     def create_value_writer(self):
         # Create writer
         def value_writer(cell: Any):
+            if self.format not in ("default", "any"):
+                return datetime(cell.year, cell.month, 1).strftime(self.format)
             return f"{cell.year}-{cell.month:02}"
 
         return value_writer
