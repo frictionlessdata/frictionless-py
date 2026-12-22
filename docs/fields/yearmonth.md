@@ -14,6 +14,9 @@ rows = extract(data, schema=Schema(fields=[fields.YearmonthField(name='name')]))
 print(rows)
 ```
 
+Set `format` using Python date directives to read and write a different year and month format.
+For example, `fields.YearmonthField(name="month", format="%m.%Y")` reads and writes March 2026 as `03.2026`.
+
 ## Reference
 
 ```yaml reference
