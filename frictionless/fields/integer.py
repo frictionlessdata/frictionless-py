@@ -59,8 +59,10 @@ class IntegerField(Field):
                 return cell
             elif isinstance(cell, float) and cell.is_integer():
                 return int(cell)
-            elif isinstance(cell, Decimal) and cell % 1 == 0:
-                return int(cell)
+            elif isinstance(cell, Decimal):
+                # Decimal remainder can raise when the quotient exceeds context precision.
+                if cell.is_finite() and cell == cell.to_integral_value():
+                    return int(cell)
             return None
 
         return value_reader
