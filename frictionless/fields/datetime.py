@@ -53,12 +53,14 @@ class DatetimeField(Field):
     def create_value_writer(self):
         # Create format
         format = self.format
+        fractional_format = format
         if format == settings.DEFAULT_FIELD_FORMAT:
             format = settings.DEFAULT_DATETIME_PATTERN
+            fractional_format = format.replace("%S", "%S.%f")
 
         # Create writer
         def value_writer(cell: Any):
-            cell = cell.strftime(format)
+            cell = cell.strftime(fractional_format if cell.microsecond else format)
             cell = cell.replace("+0000", "Z")
             return cell
 
