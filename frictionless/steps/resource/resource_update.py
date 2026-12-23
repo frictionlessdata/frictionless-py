@@ -8,6 +8,7 @@ import attrs
 from ... import errors, helpers
 from ...exception import FrictionlessException
 from ...pipeline import Step
+from ...system import system
 
 if TYPE_CHECKING:
     from ... import types
@@ -48,9 +49,17 @@ class resource_update(Step):
     # NOTE: This implementation is not type safe
     # Consider moving away from descriptor to named/typed properties
     def transform_resource(self, resource: Resource):
+        defaults = resource.get_source_defaults(self.descriptor)
         options = helpers.create_options(self.descriptor)
-        for name, value in options.items():
+        if "stats" in options:
+            # Normalize legacy descriptors without replacing the live ResourceStats.
+            options["stats"] = deepcopy(options["stats"])
+            resource.metadata_transform(options)
+        for name, value in {**defaults, **options}.items():
             setattr(resource, name, value)
+        if defaults:
+            system.detect_resource(resource)
+
         resources = resource.package.resources if resource.package else []
         new_name = options.get("name")
         if new_name and new_name != self.name:
