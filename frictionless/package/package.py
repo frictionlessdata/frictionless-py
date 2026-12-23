@@ -260,6 +260,8 @@ class Package(Metadata, metaclass=Factory):
         prev_resource = self.get_resource(name)
         resource_index = self.resources.index(prev_resource)
         resource_descriptor = prev_resource.to_descriptor()
+        for key in prev_resource.get_source_defaults(descriptor):
+            resource_descriptor.pop(key, None)
         resource_descriptor.update(descriptor)
         new_resource = Resource.from_descriptor(resource_descriptor)
         new_resource.package = self

@@ -460,6 +460,31 @@ class Resource(Metadata, metaclass=Factory):  # type: ignore
             return self
         return super().from_descriptor(descriptor, **options)
 
+    def get_source_defaults(self, descriptor: types.IDescriptor) -> Dict[str, Any]:
+        """Return defaults for properties that belong to the previous source."""
+        if not (
+            (self.data is not None and descriptor.get("path") is not None)
+            or (self.path is not None and descriptor.get("data") is not None)
+        ):
+            return {}
+        return dict(
+            path=None,
+            data=None,
+            scheme=None,
+            format=None,
+            mediatype=None,
+            encoding=None,
+            compression=None,
+            innerpath=None,
+            extrapaths=[],
+            dialect=Dialect(),
+            hash=None,
+            bytes=None,
+            fields=None,
+            rows=None,
+            stats=ResourceStats(),
+        )
+
     # Read
 
     # TODO: deprecate in favour of fileResource.read_file
