@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import statistics
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Iterable, List
 
 import attrs
@@ -36,7 +37,7 @@ class deviated_value(Check):
     Check will not be applied to fields other than this.
     """
 
-    interval: int = DEFAULT_INTERVAL
+    interval: float = DEFAULT_INTERVAL
     """
     Interval specifies number of standard deviation away from the mean.
     The default value is 3.
@@ -87,8 +88,12 @@ class deviated_value(Check):
         try:
             stdev = statistics.stdev(self.__cells)
             average = self.__average_function(self.__cells)  # type: ignore
-            minimum = average - stdev * self.interval
-            maximum = average + stdev * self.interval
+            if isinstance(stdev, Decimal):
+                distance = stdev * Decimal(str(self.interval))
+            else:
+                distance = stdev * self.interval
+            minimum = average - distance
+            maximum = average + distance
         except Exception as exception:
             note = 'calculation issue "%s"' % exception
             yield errors.DeviatedValueError(note=note)
