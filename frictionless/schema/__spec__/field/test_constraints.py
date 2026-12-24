@@ -1,6 +1,6 @@
 import pytest
 
-from frictionless import Field
+from frictionless import Field, Resource, Schema
 from frictionless.exception import FrictionlessException
 
 # General
@@ -335,3 +335,32 @@ def test_field_read_cell_multiple_constraints():
     )
     # Null value passes
     assert read("") == (None, None)
+
+
+@pytest.mark.parametrize(
+    "bound", ["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"]
+)
+@pytest.mark.parametrize(
+    "kind, value", [("time", "09:00:00"), ("datetime", "2020-01-01T09:00:00")]
+)
+@pytest.mark.parametrize("with_offset", [True, False])
+def test_temporal_bound_with_incompatible_offsets(bound, kind, value, with_offset):
+    constraint = value + "Z" if with_offset else value
+    source = value if with_offset else value + "Z"
+    field = Field.from_descriptor(
+        {"name": "start", "type": kind, "constraints": {bound: constraint}}
+    )
+    _, notes = field.read_cell(source)
+    assert notes == {bound: f'constraint "{bound}" is "{constraint}"'}
+
+
+def test_temporal_bound_reports_invalid_row_and_continues():
+    field = {"name": "start", "type": "time", "constraints": {"minimum": "09:00:00Z"}}
+    schema = Schema.from_descriptor({"fields": [field]})
+    report = Resource(
+        [["start"], ["10:00:00"], ["10:00:00Z"], ["08:00:00Z"]], schema=schema
+    ).validate()
+    assert report.flatten(["rowNumber", "type"]) == [
+        [2, "constraint-error"],
+        [4, "constraint-error"],
+    ]

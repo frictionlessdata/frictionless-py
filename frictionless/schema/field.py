@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime
 import operator
 import re
 from functools import partial
@@ -377,6 +378,13 @@ def _check_bound(
     # `compare(cell, constraint)` is one of operator.ge/le/gt/lt
     if cell is None:
         return True
+
+    # Python cannot order a timezone-aware value against a naive bound or vice versa.
+    if isinstance(cell, (datetime.datetime, datetime.time)) and isinstance(
+        constraint, (datetime.datetime, datetime.time)
+    ):
+        if (cell.utcoffset() is None) != (constraint.utcoffset() is None):
+            return False
 
     # Detect `NaN` in a type agnostic way: NaN is not equal to itself (IEEE 754)
     # and is incomparable. Handling NaN defensively here prevents, e.g., raising
