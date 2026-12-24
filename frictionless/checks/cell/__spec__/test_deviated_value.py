@@ -1,4 +1,6 @@
-from frictionless import Checklist, Resource, checks
+import pytest
+
+from frictionless import Checklist, Resource, Schema, checks
 
 # General
 
@@ -97,5 +99,21 @@ def test_validate_deviated_value_incorrect_average():
         [
             "check-error",
             'deviated value check supports only average functions "mean, median, mode"',
+        ],
+    ]
+
+
+@pytest.mark.parametrize("type", ["integer", "number"])
+def test_validate_deviated_value_fractional_interval(type):
+    source = [["x"]] + [[str(v)] for v in [10, 12, 11, 13, 12, 11, 10, 12, 100]]
+    schema = Schema.from_descriptor({"fields": [{"name": "x", "type": type}]})
+    checklist = Checklist.from_descriptor(
+        {"checks": [{"type": "deviated-value", "fieldName": "x", "interval": 1.5}]}
+    )
+    report = Resource(source, schema=schema).validate(checklist)
+    assert report.flatten(["type", "note"]) == [
+        [
+            "deviated-value",
+            'value "100" in row at position "10" and field "x" is deviated "[-23.12, 65.56]"',
         ],
     ]
