@@ -34,7 +34,7 @@ class duplicate_row(Check):
     # Validate
 
     def validate_row(self, row: Row):
-        text = ",".join(map(str, row.values()))
+        text = repr(list(row.values()))
         hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
         match = self.__memory.get(hash)
         if match:
