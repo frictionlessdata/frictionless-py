@@ -30,6 +30,25 @@ def test_xlsx_parser_table():
         ]
 
 
+def test_xlsx_parser_missing_openpyxl(monkeypatch):
+    import builtins
+
+    original_import = builtins.__import__
+
+    def import_without_openpyxl(name, *args, **kwargs):
+        if name == "openpyxl":
+            raise ModuleNotFoundError("No module named 'openpyxl'")
+        return original_import(name, *args, **kwargs)
+
+    monkeypatch.delitem(platform.__dict__, "openpyxl", raising=False)
+    monkeypatch.setattr(builtins, "__import__", import_without_openpyxl)
+
+    resource = TableResource(path="data/table.xlsx")
+    with pytest.raises(FrictionlessException) as excinfo:
+        resource.open()
+    assert excinfo.value.error.note == 'Please install "frictionless[excel]"'
+
+
 @pytest.mark.vcr
 @pytest.mark.skipif(
     sys.version_info >= (3, 12),
