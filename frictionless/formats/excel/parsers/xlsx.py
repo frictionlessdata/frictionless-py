@@ -86,6 +86,8 @@ class XlsxParser(Parser):
                 read_only=not control.fill_merged_cells,
                 data_only=True,
             )
+        except FrictionlessException:
+            raise
         except Exception as exception:
             error = errors.FormatError(note=f'invalid excel file "{self.resource.path}"')
             raise FrictionlessException(error) from exception
