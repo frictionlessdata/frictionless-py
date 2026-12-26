@@ -61,3 +61,30 @@ def test_datetime_read_cell(format, source, target, recwarn):
     assert cell == target
     if not format.startswith("fmt:"):
         assert recwarn.list == []
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        (datetime(2014, 1, 1, 6, 30, 15), "2014-01-01T06:30:15"),
+        (datetime(2014, 1, 1, 6, 30, 15, 1), "2014-01-01T06:30:15.000001"),
+        (datetime(2014, 1, 1, 6, 30, 15, 999999, tz.tzutc()), "2014-01-01T06:30:15.999999Z"),
+        (
+            datetime(2014, 1, 1, 6, 30, 15, 123456, tz.tzoffset(None, 3600)),
+            "2014-01-01T06:30:15.123456+0100",
+        ),
+    ],
+)
+def test_datetime_write_round_trip(value, expected):
+    field = Field.from_descriptor({"name": "name", "type": "datetime"})
+    written, _ = field.write_cell(value)
+    assert written == expected
+    assert field.read_cell(written)[0] == value
+
+
+def test_datetime_write_explicit_seconds():
+    field = Field.from_descriptor(
+        {"name": "name", "type": "datetime", "format": "%Y-%m-%dT%H:%M:%S"}
+    )
+    written, _ = field.write_cell(datetime(2014, 1, 1, 6, 30, 15, 1))
+    assert written == "2014-01-01T06:30:15"
