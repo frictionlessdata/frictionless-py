@@ -123,7 +123,7 @@ def console_validate(
 
         # Create resource
         resource = Resource(
-            source=helpers.create_source(source),
+            source=source,
             name=name,
             path=path,
             scheme=scheme,
