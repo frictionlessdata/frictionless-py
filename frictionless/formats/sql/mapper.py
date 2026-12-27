@@ -313,6 +313,7 @@ class SqlMapper(Mapper):
                 {
                     "array": sapg.JSONB,
                     "geojson": sapg.JSONB,
+                    "integer": sa.BigInteger,
                     "number": sa.Numeric,
                     "object": sapg.JSONB,
                 }
