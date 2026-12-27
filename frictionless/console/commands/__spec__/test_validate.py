@@ -28,6 +28,23 @@ def test_console_validate_invalid():
     assert actual.stdout.count("INVALID")
 
 
+def test_console_validate_explicit_path_ignores_stdin():
+    actual = runner.invoke(
+        console, "validate --path data/table.csv --json", input="a,b\n1,2,3\n"
+    )
+    assert actual.exit_code == 0
+    task = json.loads(actual.stdout)["tasks"][0]
+    assert task["place"] == "data/table.csv"
+    assert task["stats"]["rows"] == 2
+
+
+def test_console_validate_reads_stdin_without_source_or_path():
+    actual = runner.invoke(console, "validate --format csv --json", input="a,b\n1,2,3\n")
+    assert actual.exit_code == 1
+    task = json.loads(actual.stdout)["tasks"][0]
+    assert task["errors"][0]["type"] == "extra-cell"
+
+
 def test_console_validate_header_rows():
     actual = runner.invoke(console, "validate data/table.csv --json --header-rows '1,2'")
     expect = validate("data/table.csv", dialect=Dialect(header_rows=[1, 2]))
