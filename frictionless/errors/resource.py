@@ -35,7 +35,12 @@ class EncodingError(ResourceError):
     type = "encoding-error"
     title = "Encoding Error"
     description = "Data reading error because of an encoding problem."
-    template = "The data source could not be successfully decoded: {note}"
+    template = (
+        "The data source could not be successfully decoded: {note}. "
+        "Try setting the file encoding explicitly, for example with "
+        "`--encoding windows-1252` in the command line "
+        'or `encoding="windows-1252"` in Python'
+    )
 
 
 class CompressionError(ResourceError):

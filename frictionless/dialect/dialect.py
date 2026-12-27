@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import warnings
 from itertools import groupby
 from typing import TYPE_CHECKING, Any, ClassVar, Iterable, List, Optional, Union
 
@@ -298,6 +299,12 @@ class Dialect(Metadata, metaclass=Factory):
     @classmethod
     def metadata_import(cls, descriptor: types.IDescriptor, **options: Any):  # type: ignore
         dialect = super().metadata_import(descriptor, **options)
+
+        # Encoding is a resource property, so it has no effect here
+        if "encoding" in dialect.custom:
+            note = 'Dialect "encoding" is ignored, because it is a resource property. '
+            note += "Set it on the resource or use `--encoding` in the command line"
+            warnings.warn(note, UserWarning)
 
         # Controls
         for type, item in dialect.custom.items():
