@@ -1,3 +1,5 @@
+import pytest
+
 from frictionless import Package, Pipeline, steps
 
 # General
@@ -36,3 +38,25 @@ def test_step_resource_transform():
         {"parent": "A3001", "comment": "It works!"},
         {"parent": "A5032", "comment": "It works!"},
     ]
+
+
+@pytest.mark.parametrize("linked", [True, False])
+def test_resource_transform_step_error_in_foreign_key_lookup(linked):
+    package = Package("data/package/datapackage.json")
+    if not linked:
+        package.get_resource("data2").schema.foreign_keys = []
+    # Only data2 has a comment column. Its parent key references data.id.
+    transform = steps.resource_transform(
+        name="data", steps=[steps.cell_convert(field_name="comment", function=str)]
+    )
+    target = package.transform(Pipeline(steps=[transform]))
+    parent, child = target.validate().tasks
+    assert parent.errors[0].type == "step-error"
+    assert "comment" in parent.errors[0].note
+    assert "foreign key" not in parent.errors[0].note
+    if linked:
+        assert child.errors[0].type == "step-error"
+        assert 'foreign key reference to "data"' in child.errors[0].note
+        assert parent.errors[0].note in child.errors[0].note
+    else:
+        assert child.valid
