@@ -65,3 +65,18 @@ def test_resource_encoding_error_non_matching_encoding():
     assert error.type == "encoding-error"
     if not platform.type == "windows":
         assert error.note[:51] == "'ascii' codec can't decode byte 0xe4 in position 20"
+
+
+def test_resource_encoding_error_suggests_setting_encoding():
+    # The bad byte is after the sample, so it's missed by encoding detection
+    source = b"id,name\n" + b"1,english\n" * 20000 + "2,café\n".encode("cp1252")
+    resource = TableResource(data=source, format="csv")
+    with pytest.raises(FrictionlessException) as excinfo:
+        resource.read_rows()
+    error = excinfo.value.error
+    assert error.type == "encoding-error"
+    assert "--encoding windows-1252" in error.message
+
+    # Following the suggestion works
+    resource = TableResource(data=source, format="csv", encoding="windows-1252")
+    assert resource.read_rows()[-1] == {"id": 2, "name": "café"}

@@ -24,6 +24,12 @@ def test_dialect_bad_property():
     assert reasons[0].note == "'bad' is not of type 'array' at property 'headerRows'"
 
 
+def test_dialect_encoding_is_ignored_with_warning():
+    with pytest.warns(UserWarning, match='Dialect "encoding" is ignored'):
+        dialect = Dialect.from_descriptor({"encoding": "windows-1252"})
+    assert dialect.custom == {"encoding": "windows-1252"}
+
+
 # Blank Rows
 
 
