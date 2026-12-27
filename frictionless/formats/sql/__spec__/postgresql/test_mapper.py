@@ -42,3 +42,20 @@ def test_sql_mapper_write_field():
     column2 = mapper.write_field(field2, table_name="table")
     assert isinstance(column1.type, sa.Integer)
     assert isinstance(column2.type, sa.Text)
+
+
+def test_sql_mapper_large_integer_column():
+    from sqlalchemy.schema import CreateTable
+
+    mapper = formats.sql.SqlMapper("postgresql")
+    schema = Schema.from_descriptor(
+        {"fields": [{"name": "account_code", "type": "integer"}]}
+    )
+    table = mapper.write_schema(schema, table_name="accounts")
+    assert "account_code BIGINT" in str(CreateTable(table).compile(dialect=mapper.dialect))
+    assert mapper.read_schema(table).get_field("account_code").type == "integer"
+
+
+def test_sql_mapper_integer_other_dialects_unchanged():
+    for dialect in ("sqlite", "mysql"):
+        assert formats.sql.SqlMapper(dialect).write_type("integer") is sa.Integer
