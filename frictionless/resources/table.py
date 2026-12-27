@@ -272,12 +272,20 @@ class TableResource(Resource):
             self.__lookup[source_name][source_key] = set()
             if not source_res:
                 continue
-            with source_res:
-                for row in source_res.row_stream:  # type: ignore
-                    cells = tuple(row.get(field_name) for field_name in source_key)  # type: ignore
-                    if set(cells) == {None}:  # type: ignore
-                        continue
-                    self.__lookup[source_name][source_key].add(cells)
+            try:
+                with source_res:
+                    for row in source_res.row_stream:  # type: ignore
+                        cells = tuple(row.get(field_name) for field_name in source_key)  # type: ignore
+                        if set(cells) == {None}:  # type: ignore
+                            continue
+                        self.__lookup[source_name][source_key].add(cells)
+            except FrictionlessException as exc:
+                if not isinstance(exc.error, errors.StepError) or exc.reasons:
+                    raise
+                if not source_name or source_name == self.name:
+                    raise
+                note = f'{exc.error.note} (foreign key reference to "{source_name}")'
+                raise FrictionlessException(errors.StepError(note=note)) from exc
 
     def __open_row_stream(self):
         # The header knows the fields to expect in the data (in order, and
