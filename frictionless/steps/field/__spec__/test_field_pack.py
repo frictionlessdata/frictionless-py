@@ -1,3 +1,5 @@
+import pytest
+
 from frictionless import Pipeline, steps
 from frictionless.resources import TableResource
 
@@ -77,3 +79,26 @@ def test_step_field_pack_object():
         "population": 83,
         "details": {"name": "germany", "population": "83"},
     }
+
+
+@pytest.mark.parametrize("as_object", [False, True])
+@pytest.mark.parametrize("preserve", [False, True])
+def test_step_field_pack_repeat_reads(as_object, preserve):
+    source = TableResource(path="data/transform.csv")
+    assert len(source.read_rows()) == 3
+    target = source.transform(
+        Pipeline(
+            steps=[
+                steps.field_pack(
+                    name="details",
+                    from_names=["name", "population"],
+                    as_object=as_object,
+                    preserve=preserve,
+                )
+            ]
+        )
+    )
+    first = [dict(row) for row in target.read_rows()]
+    assert len(first) == 3
+    assert [dict(row) for row in target.read_rows()] == first
+    assert [dict(row) for row in source.read_rows()] == first
