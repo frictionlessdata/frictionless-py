@@ -28,6 +28,22 @@ def test_validate_sequential_value():
     ]
 
 
+def test_validate_sequential_value_skips_zero():
+    resource = Resource([["id"], [-2], [-1], [1], [2]])
+    checklist = Checklist(checks=[checks.sequential_value(field_name="id")])
+    report = resource.validate(checklist)
+    assert report.flatten(["rowNumber", "fieldNumber", "type"]) == [
+        [4, 1, "sequential-value"],
+    ]
+
+
+def test_validate_sequential_value_crosses_zero():
+    resource = Resource([["id"], [-2], [-1], [0], [1]])
+    checklist = Checklist(checks=[checks.sequential_value(field_name="id")])
+    report = resource.validate(checklist)
+    assert report.valid
+
+
 def test_validate_sequential_value_non_existent_field():
     source = [
         ["row", "name"],
