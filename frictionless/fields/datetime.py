@@ -52,14 +52,15 @@ class DatetimeField(Field):
 
     def create_value_writer(self):
         # Create format
-        format = self.format
-        if format == settings.DEFAULT_FIELD_FORMAT:
-            format = settings.DEFAULT_DATETIME_PATTERN
+        default = self.format == settings.DEFAULT_FIELD_FORMAT
+        format = settings.DEFAULT_DATETIME_PATTERN if default else self.format
 
         # Create writer
         def value_writer(cell: Any):
-            cell = cell.strftime(format)
-            cell = cell.replace("+0000", "Z")
-            return cell
+            # Some platforms do not zero-pad %Y in strftime.
+            pattern = format
+            if default and cell.year < 1000:
+                pattern = format.replace("%Y", f"{cell.year:04}")
+            return cell.strftime(pattern).replace("+0000", "Z")
 
         return value_writer
