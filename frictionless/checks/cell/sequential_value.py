@@ -44,8 +44,10 @@ class sequential_value(Check):
         if not self.__exited:
             cell = row[self.field_name]
             try:
-                self.__cursor = self.__cursor or cell
-                assert self.__cursor == cell
+                if self.__cursor is None:
+                    self.__cursor = cell
+                if self.__cursor != cell:
+                    raise ValueError
                 self.__cursor += 1
             except Exception:
                 self.__exited = True
