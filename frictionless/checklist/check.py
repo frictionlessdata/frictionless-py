@@ -136,4 +136,6 @@ class Check(Metadata):
 
     @classmethod
     def metadata_select_class(cls, type: Optional[str]):
+        if type and type == vars(cls).get("type"):
+            return cls
         return system.select_check_class(type)
