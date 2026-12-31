@@ -332,3 +332,18 @@ def test_package_remote_windows_1505():
     package = Package(url)
     assert package.name == "datapackage-reprex"
     assert len(package.get_table_resource("estados").read_rows()) == 27
+
+
+def test_package_embeds_resource_descriptor_issue_1565():
+    path = "data/resource-with-dereferencing.json"
+    resource = Resource.from_descriptor(path)
+    package = Package(resources=[resource], basepath="data")
+
+    descriptor = package.to_descriptor(validate=True)
+    assert descriptor["resources"] == [resource.to_descriptor()]
+    assert descriptor["resources"][0]["schema"] == "schema.json"
+    assert descriptor["resources"][0]["dialect"] == "dialect.json"
+    assert resource.to_descriptor_source() == path
+
+    restored = Package.from_descriptor(descriptor, basepath="data")
+    assert restored.to_descriptor() == descriptor
