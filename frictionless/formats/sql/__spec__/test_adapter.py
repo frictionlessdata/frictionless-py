@@ -316,3 +316,12 @@ def test_sql_adapter_max_parameters_issue_1196(sqlite_url, sqlite_max_variable_n
         resource.write(
             sqlite_url, control=formats.SqlControl(table="test_max_param_table")
         )
+
+
+def test_sql_adapter_publish_resource_descriptor_issue_1565(sqlite_url):
+    resource = TableResource.from_descriptor("data/country.resource-cleaned.yaml")
+    package = Package(resources=[resource])
+    package.publish(sqlite_url)
+
+    target = Package(sqlite_url).get_table_resource("country-2")
+    assert target.read_rows() == [row.to_dict() for row in resource.read_rows()]

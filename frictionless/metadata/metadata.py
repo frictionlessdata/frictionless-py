@@ -1011,7 +1011,7 @@ class Metadata:
         """
         descriptor = {}
         profile = self.metadata_ensure_profile()
-        for name in profile.get("properties", {}):
+        for name, prop in profile.get("properties", {}).items():
             if name in exclude:
                 continue
             if name != "type" and not self.has_defined(stringcase.snakecase(name)):  # type: ignore
@@ -1022,7 +1022,13 @@ class Metadata:
                 continue
             if Class:
                 if isinstance(value, list):
-                    value = [item.to_descriptor_source() for item in value]  # type: ignore
+                    # Some lists, such as package resources, require objects even
+                    # when an unchanged item came from a descriptor file.
+                    items = prop.get("items") if isinstance(prop, dict) else None
+                    if isinstance(items, dict) and items.get("type") == "object":
+                        value = [item.to_descriptor() for item in value]  # type: ignore
+                    else:
+                        value = [item.to_descriptor_source() for item in value]  # type: ignore
                 else:
                     value = value.to_descriptor_source()  # type: ignore
                     if not value:
