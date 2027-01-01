@@ -28,7 +28,14 @@ class YearmonthField(Field):
             if isinstance(cell, (tuple, list)):
                 if len(cell) != 2:  # type: ignore
                     return None
-                cell = yearmonth(year=cell[0], month=cell[1])  # type: ignore
+                year, month = cell  # type: ignore
+                if isinstance(year, bool) or not isinstance(year, int):
+                    return None
+                if isinstance(month, bool) or not isinstance(month, int):
+                    return None
+                if month < 1 or month > 12:
+                    return None
+                cell = yearmonth(year=year, month=month)
             elif isinstance(cell, str):
                 try:
                     year, month = cell.split("-")
