@@ -7,6 +7,8 @@ import attrs
 import simpleeval  # type: ignore
 
 from ...pipeline import Step
+from ...platform import platform
+from ...transformer.transformer import DataWithErrorHandling
 
 if TYPE_CHECKING:
     from ... import types
@@ -72,6 +74,15 @@ class field_update(Step):
             resource.data = table.convert(self.name, function, pass_row=pass_row)  # type: ignore
         elif self.value:
             resource.data = table.update(self.name, self.value)  # type: ignore
+        elif new_name and len(descriptor) == 1:
+            # Keep consecutive header-only updates on one lazy row stream.
+            data = resource.data
+            previous = data.data if isinstance(data, DataWithErrorHandling) else data
+            rename = {self.name: new_name}
+            if isinstance(previous, _RenamedRows):
+                resource.data = _RenamedRows(previous.source, previous.renames + [rename])
+            else:
+                resource.data = _RenamedRows(table, [rename])
         elif new_name:
             resource.data = table.rename({self.name: new_name})  # type: ignore
         if new_name and resource.schema.primary_key:
@@ -115,3 +126,18 @@ class field_update(Step):
             "pass_row": {"type": "boolean"},
         },
     }
+
+
+@attrs.define
+class _RenamedRows:
+    source: Any
+    renames: list[dict[str, str]]
+
+    def __iter__(self):
+        rows = iter(self.source)
+        header = next(rows, ())
+        # Apply PETL's strict renames in order, including names from earlier steps.
+        for rename in self.renames:
+            header = next(iter(platform.petl.rename([header], rename)))
+        yield header
+        yield from rows
