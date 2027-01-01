@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import io
 import os
+from tempfile import SpooledTemporaryFile
 
 from ... import errors, types
 from ...exception import FrictionlessException
@@ -14,7 +16,12 @@ class StreamLoader(Loader):
 
     def read_byte_stream_create(self):  # type: ignore
         byte_stream = self.resource.data
-        if not os.path.isfile(byte_stream.name):  # type: ignore
+        if isinstance(byte_stream, io.BytesIO) or (
+            isinstance(byte_stream, SpooledTemporaryFile) and "b" in byte_stream.mode
+        ):
+            return BorrowedByteStream(byte_stream)
+        name = getattr(byte_stream, "name", None)
+        if name is None or not os.path.isfile(name):
             note = f"only local streams are supported: {byte_stream}"
             raise FrictionlessException(errors.SchemeError(note=note))
         if hasattr(byte_stream, "encoding"):
@@ -33,6 +40,21 @@ class StreamLoader(Loader):
 
 
 # Internal
+
+
+class BorrowedByteStream:
+    """Restore a caller-owned stream instead of closing and reopening it."""
+
+    def __init__(self, stream: types.IByteStream):
+        self.__stream = stream
+        self.__position = stream.tell()
+
+    def __getattr__(self, name: str):
+        return getattr(self.__stream, name)
+
+    def close(self):
+        if not self.__stream.closed:
+            self.__stream.seek(self.__position)
 
 
 class ReusableByteStream:
