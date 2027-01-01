@@ -172,3 +172,36 @@ def test_step_field_update_with_function_and_pass_row_true():
         {"id": "2 france", "name": "france", "population": 66},
         {"id": "3 spain", "name": "spain", "population": 47},
     ]
+
+
+def test_step_field_update_many_renames_issue_1621(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    names = [f"field{i}" for i in range(100)]
+    labels = [f"{i}. {name}" for i, name in enumerate(names)]
+    values = [str(i) for i in range(len(names))]
+    source = tmp_path / "source.csv"
+    source.write_text(",".join(labels) + "\n" + ",".join(values) + "\n")
+    pipeline = Pipeline(
+        steps=[
+            steps.field_update(name=label, descriptor={"name": name})
+            for label, name in zip(labels, names)
+        ]
+    )
+    target = TableResource(path=source.name).transform(pipeline)
+    output = tmp_path / "output.csv"
+    target.write(output.name)
+    assert output.read_text().splitlines() == [",".join(names), ",".join(values)]
+
+
+def test_step_field_update_chained_renames():
+    source = TableResource(data=[["a", "b"], [1, 2]])
+    pipeline = Pipeline(
+        steps=[
+            steps.field_update(name="a", descriptor={"name": "temp"}),
+            steps.field_update(name="b", descriptor={"name": "a"}),
+            steps.field_update(name="temp", descriptor={"name": "b"}),
+        ]
+    )
+    target = source.transform(pipeline)
+    assert target.schema.field_names == ["b", "a"]
+    assert target.read_rows() == [{"b": 1, "a": 2}]
