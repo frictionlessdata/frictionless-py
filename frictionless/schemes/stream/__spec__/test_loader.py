@@ -1,9 +1,23 @@
+import io
+from tempfile import SpooledTemporaryFile
+
 import pytest
 
 from frictionless import platform
 from frictionless.resources import TableResource
 
 # Read
+
+
+@pytest.mark.parametrize("factory", [io.BytesIO, SpooledTemporaryFile])
+def test_stream_loader_unnamed_binary_stream(factory):
+    with factory() as stream:
+        stream.write(b"id,name\n1,english\n")
+        stream.seek(0)
+        resource = TableResource(data=stream, format="csv", encoding="utf-8")
+        assert resource.read_rows() == [{"id": 1, "name": "english"}]
+        assert not stream.closed
+        assert resource.read_rows() == [{"id": 1, "name": "english"}]
 
 
 def test_stream_loader():
