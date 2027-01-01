@@ -1,4 +1,7 @@
+import json
+
 from frictionless import Package, Pipeline, steps
+from frictionless.resources import TableResource
 
 # General
 
@@ -36,3 +39,31 @@ def test_step_resource_transform():
         {"parent": "A3001", "comment": "It works!"},
         {"parent": "A5032", "comment": "It works!"},
     ]
+
+
+def test_resource_transform_nested_steps_round_trip():
+    pipeline = Pipeline(
+        steps=[
+            steps.resource_transform(
+                name="items",
+                steps=[steps.field_add(name="note"), steps.table_normalize()],
+            )
+        ]
+    )
+    descriptor = json.loads(pipeline.to_json())
+    assert descriptor == pipeline.to_descriptor()
+    assert descriptor["steps"][0]["steps"] == [
+        {"type": "field-add", "name": "note"},
+        {"type": "table-normalize"},
+    ]
+    assert Pipeline.from_descriptor(descriptor).to_descriptor() == descriptor
+
+
+def test_resource_transform_runs_nested_steps_from_descriptor():
+    step = {"type": "cell-set", "fieldName": "note", "value": "done"}
+    pipeline = Pipeline.from_descriptor(
+        {"steps": [{"type": "resource-transform", "name": "items", "steps": [step]}]}
+    )
+    source = Package(resources=[TableResource(name="items", data=[["note"], ["draft"]])])
+    target = source.transform(pipeline)
+    assert target.get_table_resource("items").read_rows() == [{"note": "done"}]
